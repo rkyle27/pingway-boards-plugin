@@ -1,0 +1,127 @@
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
+using Dalamud.Interface.Windowing;
+
+namespace PingwayTools.Windows;
+
+/// <summary>The only window: link with a code, "is this you?", what is sent, test DM and Unlink.</summary>
+public sealed class MainWindow : Window
+{
+    private static readonly Vector4 Red = new(1f, 0.45f, 0.45f, 1f);
+    private static readonly Vector4 Green = new(0.45f, 0.9f, 0.55f, 1f);
+
+    private readonly Plugin plugin;
+    private string code = string.Empty;
+    private bool unlinkAsked;
+
+    public MainWindow(Plugin plugin)
+        : base("Pingway Tools###pingway-tools", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse)
+    {
+        this.plugin = plugin;
+    }
+
+    public override void OnClose()
+    {
+        this.code = string.Empty;
+        this.unlinkAsked = false;
+    }
+
+    public override void Draw()
+    {
+        var link = this.plugin.Link;
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (400f * ImGuiHelpers.GlobalScale));
+        if (!link.HasSecret)
+            this.DrawCode();
+        else if (!link.Linked)
+            this.DrawConfirm();
+        else
+            this.DrawLinked();
+
+        if (link.Busy)
+            ImGui.TextDisabled(this.T("pt.working"));
+        else if (link.Message.Length > 0)
+            ImGui.TextColored(link.MessageIsError ? Red : Green, this.T(link.Message));
+
+        ImGui.Separator();
+        ImGui.TextDisabled(this.T("pt.privacy"));
+        ImGui.PopTextWrapPos();
+    }
+
+    private string T(string key) => this.plugin.Loc.T(key);
+
+    private bool Button(string key)
+    {
+        ImGui.BeginDisabled(this.plugin.Link.Busy);
+        var pressed = ImGui.Button(this.T(key) + "##" + key);
+        ImGui.EndDisabled();
+        return pressed;
+    }
+
+    private void DrawCode()
+    {
+        ImGui.TextUnformatted(this.T("pt.intro"));
+        ImGui.TextUnformatted(this.T("pt.howTo"));
+        ImGui.SetNextItemWidth(200f * ImGuiHelpers.GlobalScale);
+        ImGui.InputTextWithHint("##pt-code", this.T("pt.code"), ref this.code, 40);
+        ImGui.SameLine();
+        if (this.Button("pt.link") && this.code.Trim().Length > 0)
+        {
+            this.plugin.Link.Claim(this.code.Trim());
+            this.code = string.Empty;
+        }
+    }
+
+    private void DrawConfirm()
+    {
+        ImGui.TextUnformatted(this.plugin.Loc.T("pt.linkedTo", ("name", this.plugin.Configuration.DiscordName)));
+        ImGui.TextUnformatted(this.T("pt.isThisYou"));
+        if (this.Button("pt.yes"))
+            this.plugin.Link.Confirm();
+        ImGui.SameLine();
+        if (this.Button("pt.no"))
+            this.plugin.Link.Unlink();
+    }
+
+    private void DrawLinked()
+    {
+        var config = this.plugin.Configuration;
+        var link = this.plugin.Link;
+        ImGui.TextUnformatted(this.plugin.Loc.T("pt.linkedTo", ("name", config.DiscordName)));
+
+        var duty = config.SendDutyPops;
+        if (ImGui.Checkbox(this.T("pt.duty") + "##pt-duty", ref duty))
+        {
+            config.SendDutyPops = duty;
+            config.Save();
+        }
+
+        var tells = config.SendTells;
+        if (ImGui.Checkbox(this.T("pt.tells") + "##pt-tells", ref tells))
+        {
+            config.SendTells = tells;
+            config.Save();
+            if (!tells)
+                link.Outbox.ClearTells();
+        }
+
+        if (this.Button("pt.test"))
+            link.Test();
+        ImGui.SameLine();
+        if (this.Button(this.unlinkAsked ? "pt.unlinkAgain" : "pt.unlink"))
+        {
+            if (this.unlinkAsked)
+                link.Unlink();
+            this.unlinkAsked = !this.unlinkAsked;
+        }
+
+        var outbox = link.Outbox;
+        var waiting = outbox.Waiting.ToString(this.plugin.Loc.Culture);
+        if (outbox.Paused)
+            ImGui.TextColored(Red, this.plugin.Loc.T("pt.paused", ("n", waiting)));
+        else if (outbox.Trouble)
+            ImGui.TextColored(Red, this.plugin.Loc.T("pt.trouble", ("n", waiting)));
+        if (outbox.Refused > 0)
+            ImGui.TextColored(Red, this.plugin.Loc.T("pt.refused", ("n", outbox.Refused.ToString(this.plugin.Loc.Culture))));
+    }
+}
