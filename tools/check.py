@@ -6,6 +6,7 @@
 - every text key the C# code asks for exists
 - the demo posters follow the feed format v1 (FEED-v1): fields, types, kinds, https links, pingway.app urls
 - the PNG assets the code uses exist, are real PNGs and not too big; the icon is square and at most 512 px
+- (12/27) Pingway Tools: the same checks for its manifest, repo.json entry, languages, lock file, icon and web address
 Run: python3 tools/check.py   (no packages needed)
 """
 import json, os, re, struct, sys
@@ -69,8 +70,9 @@ if man is not None:
 # ---------- repo.json (pluginmaster) ----------
 repo = load(os.path.join(ROOT, 'repo.json'))
 if repo is not None:
-    if not isinstance(repo, list) or len(repo) != 1:
-        err('repo.json: must be a list with one plugin')
+    # (12/27) owner: two plugins in this list, Pingway Boards first
+    if not isinstance(repo, list) or [x.get('InternalName') for x in repo] != ['PingwayBoards', 'PingwayTools']:
+        err('repo.json: must be a list with PingwayBoards and PingwayTools')
     else:
         r = repo[0]
         zip_url = 'https://github.com/rkyle27/pingway-boards-plugin/releases/latest/download/latest.zip'
@@ -277,6 +279,68 @@ for n in ('poster_lfm.png', 'poster_lfs.png', 'poster_fc.png', 'poster_event_pin
     if os.path.isfile(path) and png_size(path) != (308, 442):
         err('Assets/%s: blank posters must be 308 x 442 (the code expects that)' % n)
 
+# ---------- Pingway Tools (12/27) ----------
+def check_tools():
+    T = os.path.join(ROOT, 'PingwayTools')
+    proj = open(os.path.join(T, 'PingwayTools.csproj'), encoding='utf-8').read()
+    v = re.search(r'<Version>([0-9.]+)</Version>', proj)
+    v = v.group(1) if v else ''
+    if not re.fullmatch(r'\d+\.\d+\.\d+\.0', v):
+        err('PingwayTools.csproj: <Version> must look like 0.1.0.0')
+    if 'Sdk="Dalamud.NET.Sdk/15.0.0"' not in proj or '<PackageReference' in proj:
+        err('PingwayTools.csproj: only Dalamud.NET.Sdk/15.0.0, no other package')
+    if open(os.path.join(T, 'packages.lock.json'), encoding='utf-8').read() != open(os.path.join(P, 'packages.lock.json'), encoding='utf-8').read():
+        err('PingwayTools/packages.lock.json: must be the same as the one of Pingway Boards')
+    tman = load(os.path.join(T, 'PingwayTools.json')) or {}
+    if tman.get('Name') != 'Pingway Tools' or tman.get('Author') != 'River Zola' or tman.get('DalamudApiLevel') != 15:
+        err('PingwayTools.json: Name, Author or DalamudApiLevel is wrong')
+    for must in ('/ptools', 'pingway.app', 'Square Enix', 'sender, world and text', 'does not save them', 'unlink it at any time'):
+        if must not in tman.get('Description', ''):
+            err('PingwayTools.json: Description should mention %r' % must)
+    e = next((x for x in repo or [] if x.get('InternalName') == 'PingwayTools'), None)
+    if e:
+        for k in ('Name', 'Author', 'Punchline', 'Description', 'RepoUrl', 'Tags', 'IconUrl', 'ApplicableVersion', 'DalamudApiLevel', 'AcceptsFeedback'):
+            if e.get(k) != tman.get(k):
+                err('repo.json: PingwayTools: %s differs from PingwayTools.json' % k)
+        if e.get('AssemblyVersion') != v:
+            err('repo.json: PingwayTools: AssemblyVersion is not the .csproj Version')
+        z = 'https://github.com/rkyle27/pingway-boards-plugin/releases/download/PingwayTools-v%s/PingwayTools.zip' % v[:-2]
+        for k in ('DownloadLinkInstall', 'DownloadLinkUpdate', 'DownloadLinkTesting'):
+            if e.get(k) != z:
+                err('repo.json: PingwayTools: %s must be %s' % (k, z))
+        if not isinstance(e.get('LastUpdate'), int) or e['LastUpdate'] < 1700000000:
+            err('repo.json: PingwayTools: LastUpdate must be a Unix time in seconds')
+    size = png_size(os.path.join(T, 'images', 'icon.png'))
+    if size is None or size[0] != size[1] or not 64 <= size[0] <= 512:
+        err('PingwayTools/images/icon.png: must be a square PNG, 64 to 512 px')
+    code = ''
+    for d, _, files in os.walk(T):
+        if os.sep + 'bin' in d or os.sep + 'obj' in d:
+            continue
+        code += ''.join(open(os.path.join(d, f), encoding='utf-8').read() for f in files if f.endswith('.cs'))
+    texts = {x: load(os.path.join(T, 'Lang', x + '.json')) or {} for x in LANGS}
+    used = set(re.findall(r'"(pt\.[a-zA-Z.]+)"', code))
+    marks = lambda x: sorted(set(re.findall(r'\{(\w+)\}', x)))
+    for x in LANGS:
+        if set(texts[x]) != used:
+            err('PingwayTools/Lang/%s.json: not exactly the texts the code uses: %s' % (x, sorted(set(texts[x]) ^ used)))
+        for k, t in texts[x].items():
+            if not isinstance(t, str) or not t.strip() or marks(t) != marks(texts['en'].get(k, '')):
+                err('PingwayTools/Lang/%s.json: %s is empty or has other {placeholders}' % (x, k))
+    if set(re.findall(r'https?://[^\s"\')<]+', code)) != {'https://pingway.app/api/tools-plugin,', 'https://pingway.app/api/tools-plugin'}:
+        err('PingwayTools: the only web address in the code must be https://pingway.app/api/tools-plugin')
+    for bad in ('Process.Start', 'WebClient', 'ExecuteCommand', 'ProcessChatBox', 'SendMessage'):
+        if bad in code:
+            err('PingwayTools: %s should not be used' % bad)
+    # what must never be in a log: only the type / status of a problem is written
+    for line in re.findall(r'Log\.\w+\((.*)\);', code):
+        if re.search(r'secret|\btext\b|body|request\b(?! error)|Tell|ex\)|Message', re.sub(r'"[^"]*"', '', line)):
+            err('PingwayTools: a log line may hold private text: %s' % line)
+    return len(used)
+
+
+tools_texts = check_tools()
+
 # ---------- result ----------
 if errors:
     print('FAILED (%d):' % len(errors))
@@ -285,3 +349,4 @@ if errors:
     sys.exit(1)
 print('OK: manifest, repo.json, lock file, %d language keys x 4, %d demo posters, %d assets (%d KB), icon %s' % (
     len(langs.get('en', {})), len((demo or {}).get('posters', [])), len(used_png), total // 1024, isz))
+print('OK: Pingway Tools: manifest, repo.json, lock file, %d texts x 4, icon, web address' % tools_texts)

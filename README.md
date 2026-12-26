@@ -1,3 +1,10 @@
+# Pingway plugins
+
+This repository has two Dalamud plugins for FINAL FANTASY XIV. Both are in the same plugin list (see [Install](#install)):
+
+- [Pingway Boards](#pingway-boards): the Boards of pingway.app in game
+- [Pingway Tools](#pingway-tools): a Discord DM when your duty pops or someone sends you a tell
+
 # Pingway Boards
 
 A small Dalamud plugin for FINAL FANTASY XIV that shows the **Pingway Boards** from [pingway.app](https://pingway.app) in an in-game window:
@@ -23,9 +30,30 @@ In the settings you can tick **Demo: sample posters** to see built-in, made-up p
    https://raw.githubusercontent.com/rkyle27/pingway-boards-plugin/main/repo.json
    ```
 
-3. Open `/xlplugins`, search for **Pingway Boards** and install it.
+3. Open `/xlplugins`, search for **Pingway Boards** or **Pingway Tools** and install it.
 
-## Privacy
+# Pingway Tools
+
+Pingway sends you a Discord DM when
+
+- your **duty pops** (with the name of the duty),
+- someone sends you a **tell** (sender, world and the full text).
+
+You can turn each of the two on or off. Open the window with `/ptools`. The texts follow your game client language (English, Français, Deutsch, 日本語).
+
+**Link it to your Discord account**
+
+1. Log in on [pingway.app](https://pingway.app), open **Dashboard > My Settings > Pingway Tools** and press **Get code**.
+2. Paste the code in the plugin window and press **Link**. A code works once, for 10 minutes.
+3. Check that the Discord name shown is yours and press **Yes, that's me**. Nothing is sent before that.
+
+**Send test DM** shows whether Pingway can DM you: allow DMs from server members in Discord and be in a server with Pingway. If pingway.app or Discord can't be reached, tells wait and are sent later, as long as the game is running.
+
+**Privacy.** If you link the Pingway Tools plugin, it sends Pingway your duty pops and the tells you receive (sender, world and text), so Pingway can DM them to you. Pingway does not save them. You can unlink it at any time, in the plugin or in My Settings. The plugin only talks to `https://pingway.app/api/tools-plugin`: no telemetry, no game automation. The key of the link is kept in the plugin's own config file on your PC; don't share that file.
+
+# About both plugins
+
+## Privacy of Pingway Boards
 
 - The plugin only reads the public Boards feed: `GET https://pingway.app/api/boards-feed` (when the window opens, then at most every 2 minutes while it is open).
 - No login, no cookies, no telemetry. Nothing about you or your character is sent.
@@ -35,13 +63,13 @@ In the settings you can tick **Demo: sample posters** to see built-in, made-up p
 ## Good to know
 
 - Pingway is not affiliated with or endorsed by Square Enix or Discord. FINAL FANTASY XIV is a registered trademark of Square Enix.
-- Third-party tools, including Dalamud plugins, are against the FINAL FANTASY XIV terms of service. This plugin only displays public text, which keeps the risk low, but it is never zero. Use it at your own risk.
+- Third-party tools, including Dalamud plugins, are against the FINAL FANTASY XIV terms of service. Pingway Boards only displays public text and Pingway Tools only reads your duty pops and incoming tells, which keeps the risk low, but it is never zero. Use them at your own risk.
 
 ## Building
 
-The plugin is built by GitHub Actions (`.github/workflows/build.yml`): .NET 10, the Dalamud dev files from goatcorp's official distribution, and `Dalamud.NET.Sdk` 15.0.0 (the only package). Tagging `v*` publishes a release with `latest.zip` (`.github/workflows/release.yml`).
+The plugins are built by GitHub Actions (`.github/workflows/build.yml`): .NET 10, the Dalamud dev files from goatcorp's official distribution, and `Dalamud.NET.Sdk` 15.0.0 (the only package). Tagging `v*` publishes a Pingway Boards release with `latest.zip` (`.github/workflows/release.yml`). Pingway Tools has its own releases, `PingwayTools-v*` with `PingwayTools.zip`, which are never marked as latest (`.github/workflows/release-tools.yml`).
 
-`python3 tools/check.py` checks the JSON files, the 4 language files, the demo posters and the images without .NET.
+`python3 tools/check.py` checks the JSON files, the 4 language files, the demo posters and the images without .NET. `dotnet run --project tests/PingwayTools.Tests` tests the parts of Pingway Tools that need no game.
 
 The board and poster pictures in `PingwayBoards/Assets` were made from the website's own Boards CSS with `tools/render_assets.py` and `tools/optimize_assets.py`.
 

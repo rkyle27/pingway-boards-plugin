@@ -1,0 +1,80 @@
+# (12/27) owner: releases Pingway Tools next to Pingway Boards. Its own tag (PingwayTools-v...) and file name, and never "latest":
+# Pingway Boards is installed from releases/latest/download/latest.zip, so "latest" must stay a Pingway Boards release.
+name: Release Pingway Tools
+
+on:
+  push:
+    tags: ['PingwayTools-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, e.g. 0.1.0 (the tag becomes PingwayTools-v<version>)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install .NET 10 (needed by Dalamud.NET.Sdk 15)
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download the Dalamud dev files (goatcorp's official distribution)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile "$env:RUNNER_TEMP\dalamud.zip"
+          Expand-Archive -Force "$env:RUNNER_TEMP\dalamud.zip" "$env:RUNNER_TEMP\dalamud"
+          "DALAMUD_HOME=$env:RUNNER_TEMP\dalamud" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Check the JSON files, texts, demo posters and assets
+        run: python tools/check.py
+
+      - name: The version must be the one in the project
+        shell: pwsh
+        env:
+          VERSION: ${{ github.event.inputs.version || github.ref_name }}
+        run: |
+          $version = $env:VERSION -replace '^PingwayTools-v', ''
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          [xml]$p = Get-Content PingwayTools/PingwayTools.csproj
+          $have = "$($p.Project.PropertyGroup.Version)".Trim()
+          if ($have -ne "$version.0") { throw "PingwayTools.csproj has $have, asked for $version" }
+
+      - name: Tests without the game
+        run: dotnet run --project tests/PingwayTools.Tests
+
+      - name: Restore (locked to packages.lock.json)
+        run: dotnet restore PingwayTools/PingwayTools.csproj --locked-mode
+
+      - name: Build
+        run: dotnet build PingwayTools/PingwayTools.csproj --configuration Release --no-restore
+
+      - name: Create the GitHub Release with PingwayTools.zip (not "latest")
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item "PingwayTools/bin/Release/PingwayTools/latest.zip" "$env:RUNNER_TEMP/PingwayTools.zip"
+          gh release create "PingwayTools-v$env:VERSION" "$env:RUNNER_TEMP/PingwayTools.zip" `
+            --latest=false `
+            --target "$env:GITHUB_SHA" `
+            --repo "$env:GITHUB_REPOSITORY" `
+            --title "Pingway Tools v$env:VERSION" `
+            --notes "Pingway Tools v$env:VERSION. Install through the custom plugin repository: https://raw.githubusercontent.com/rkyle27/pingway-boards-plugin/main/repo.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Pingway Boards must still be the "latest" release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $latest = gh release view --repo "$env:GITHUB_REPOSITORY" --json tagName,assets | ConvertFrom-Json
+          if ($latest.tagName -notlike "v*" -or $latest.assets.name -notcontains "latest.zip") { throw "The latest release is $($latest.tagName), the Pingway Boards link is broken" }
+          "latest is still $($latest.tagName)"

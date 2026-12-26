@@ -43,3 +43,21 @@ jobs:
           path: PingwayBoards/bin/Release/PingwayBoards/*
           if-no-files-found: error
           retention-days: 14
+
+      # (12/27) owner: the second plugin, Pingway Tools
+      - name: Pingway Tools - tests without the game
+        run: dotnet run --project tests/PingwayTools.Tests
+
+      - name: Pingway Tools - restore (locked to packages.lock.json)
+        run: dotnet restore PingwayTools/PingwayTools.csproj --locked-mode
+
+      - name: Pingway Tools - build
+        run: dotnet build PingwayTools/PingwayTools.csproj --configuration Release --no-restore
+
+      - name: Pingway Tools - upload the plugin zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: PingwayTools
+          path: PingwayTools/bin/Release/PingwayTools/*
+          if-no-files-found: error
+          retention-days: 14
