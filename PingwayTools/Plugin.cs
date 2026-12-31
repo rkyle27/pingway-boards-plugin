@@ -28,6 +28,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
     [PluginService] internal static IPartyList Party { get; private set; } = null!;
     [PluginService] internal static ICondition Condition { get; private set; } = null!;
+    [PluginService] internal static IGameConfig GameConfig { get; private set; } = null!;
 
     private const string CommandName = "/ptools";
 
@@ -69,9 +70,12 @@ public sealed class Plugin : IDalamudPlugin
 
     public Duties Duties { get; }
 
+    public Chime Chime { get; } = new();
+
     public void Dispose()
     {
         this.Duties.Dispose();
+        this.Chime.Dispose();
         ChatGui.ChatMessage -= this.OnChatMessage;
         PluginInterface.UiBuilder.Draw -= this.windowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= this.OpenWindow;

@@ -37,6 +37,12 @@ public class Configuration : IPluginConfiguration
 
     public bool ShowQueueWindow { get; set; } = true;
 
+    /// <summary>The Pingway ping when the pop-up shows.</summary>
+    public bool QueueWindowChime { get; set; } = true;
+
+    /// <summary>0 to 100, on top of the volume of the game.</summary>
+    public int ChimeVolume { get; set; } = 100;
+
     public int QueueWindowSeconds { get; set; } = 15;
 
     internal DutyBoxes Boxes => new()

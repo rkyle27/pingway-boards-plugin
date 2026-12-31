@@ -97,11 +97,27 @@ public sealed class MainWindow : Window
         ImGui.Unindent();
         config.ShowQueueWindow = this.Box("pt.q.show", config.ShowQueueWindow);
         ImGui.Indent();
+        config.QueueWindowChime = this.Box("pt.q.chime", config.QueueWindowChime);
+        this.DrawChime(config);
         config.QueueWindowSeconds = this.Seconds("pt.q.closeAfter", config.QueueWindowSeconds, 1);
         ImGui.Unindent();
         if (this.changed)
             config.Save();
         this.changed = false;
+    }
+
+    private void DrawChime(Configuration config)
+    {
+        ImGui.Indent();
+        var volume = config.ChimeVolume;
+        ImGui.SetNextItemWidth(150f * ImGuiHelpers.GlobalScale);
+        if (ImGui.SliderInt(this.T("pt.q.volume") + "##pt-q-volume", ref volume, 0, 100, "%d%%", ImGuiSliderFlags.AlwaysClamp))
+            config.ChimeVolume = volume;
+        this.changed |= ImGui.IsItemDeactivatedAfterEdit(); // saved when the slider is let go
+        ImGui.SameLine();
+        if (ImGui.Button(this.T("pt.q.testSound") + "##pt-q-test"))
+            this.plugin.Chime.Play(config.ChimeVolume);
+        ImGui.Unindent();
     }
 
     private bool Box(string key, bool value)

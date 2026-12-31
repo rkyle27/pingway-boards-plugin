@@ -42,7 +42,11 @@ public sealed class QueueWindow : Window
         var screen = ImGuiHelpers.MainViewport;
         this.Position = screen.Pos + new Vector2((screen.Size.X / 2f) - (160f * ImGuiHelpers.GlobalScale), screen.Size.Y * 0.2f);
         this.closeAt = Environment.TickCount64 + (Math.Max(1, this.plugin.Configuration.QueueWindowSeconds) * 1000L);
+        var chime = this.plugin.Configuration.QueueWindowChime;
+        this.DisableWindowSounds = chime; // not two sounds at once
         this.IsOpen = true;
+        if (chime)
+            this.plugin.Chime.Play(this.plugin.Configuration.ChimeVolume);
     }
 
     // Also runs while the window is closed

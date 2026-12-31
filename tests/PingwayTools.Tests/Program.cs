@@ -59,6 +59,7 @@ public static class Program
         QueuePopUp();
         QueueYes();
         NpcParties();
+        Volumes();
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed == 0 ? 0 : 1;
     }
@@ -466,5 +467,20 @@ public static class Program
         w.Update(QueueState.Queued, 1500);
         Same(true, w.NpcParty(true, 2000), "squadron mission");
         Same(false, w.NpcParty(false, 2000), "squadron missions are dungeons");
+    }
+
+    private static void Volumes()
+    {
+        // "RIFF" + length + "WAVE", another part of odd length first, then the sound: 1000, -1000, 32767, -32768
+        var head = new byte[] { 82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69, 76, 73, 83, 84, 3, 0, 0, 0, 1, 2, 3, 0, 100, 97, 116, 97, 8, 0, 0, 0 };
+        var file = head.Concat(new short[] { 1000, -1000, 32767, -32768 }.SelectMany(BitConverter.GetBytes)).ToArray();
+        Func<float, string> at = v => string.Join(",", Enumerable.Range(0, 4).Select(i => BitConverter.ToInt16(Wav.AtVolume(file, v), head.Length + (i * 2))));
+        Same("1000,-1000,32767,-32768", at(1f), "full volume");
+        Same("500,-500,16383,-16384", at(.5f), "half");
+        Same("0,0,0,0", at(0f), "silent");
+        Same("1000,-1000,32767,-32768", at(5f), "never louder than the file");
+        Same(true, Wav.AtVolume(file, .5f).Take(head.Length).SequenceEqual(head), "only the sound changes");
+        Same(null, Wav.AtVolume(new byte[40], 1f), "not a sound");
+        Same(null, Wav.AtVolume(null, 1f), "nothing");
     }
 }
