@@ -8,7 +8,8 @@ using PingwayTools.Logic;
 namespace PingwayTools;
 
 /// <summary>
-/// (2027-01-01) The Pingway ping for the queue pop-up, with the game's Master and System Sounds volume. Windows itself plays it
+/// (2027-01-01) The Pingway ping for the queue pop-up, with the volume set in the plugin and the game's Master and
+/// System Sounds volume. Windows itself plays it
 /// (PlaySound in winmm.dll, from memory: no file, no window, no package).
 /// </summary>
 public sealed class Chime : IDisposable
@@ -23,9 +24,11 @@ public sealed class Chime : IDisposable
     private bool closed;
 
     /// <summary>Call it on the game thread. The sound starts on another one, so the game never waits for it.</summary>
-    public void Play()
+    /// <param name="percent">The volume set in the plugin, 0 to 100.</param>
+    public void Play(int percent)
     {
-        var volume = Volume("SoundMaster", SystemConfigOption.SoundMaster, SystemConfigOption.IsSndMaster)
+        var volume = Math.Clamp(percent, 0, 100) / 100f
+            * Volume("SoundMaster", SystemConfigOption.SoundMaster, SystemConfigOption.IsSndMaster)
             * Volume("SoundSystem", SystemConfigOption.SoundSystem, SystemConfigOption.IsSndSystem);
         if (volume <= 0f)
             return;

@@ -16,6 +16,8 @@
  "pt.repeat": "Seconds without a DM for the same duty (0 = always send)",
  "pt.q.show": "Show pop-up on queue",
  "pt.q.chime": "Play a chime with the pop-up",
+ "pt.q.volume": "Volume",
+ "pt.q.testSound": "Test sound",
  "pt.q.closeAfter": "Pop-up closes after (seconds)",
  "pt.q.one": "In queue: {duty}",
  "pt.q.many": "In queue:",

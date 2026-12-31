@@ -46,7 +46,7 @@ public sealed class QueueWindow : Window
         this.DisableWindowSounds = chime; // not two sounds at once
         this.IsOpen = true;
         if (chime)
-            this.plugin.Chime.Play();
+            this.plugin.Chime.Play(this.plugin.Configuration.ChimeVolume);
     }
 
     // Also runs while the window is closed
