@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
@@ -5,7 +6,7 @@ using Dalamud.Interface.Windowing;
 
 namespace PingwayTools.Windows;
 
-/// <summary>The only window: link with a code, "is this you?", what is sent, test DM and Unlink.</summary>
+/// <summary>The main window: link with a code, "is this you?", what is sent, test DM and Unlink.</summary>
 public sealed class MainWindow : Window
 {
     private static readonly Vector4 Red = new(1f, 0.45f, 0.45f, 1f);
@@ -14,6 +15,7 @@ public sealed class MainWindow : Window
     private readonly Plugin plugin;
     private string code = string.Empty;
     private bool unlinkAsked;
+    private bool changed;
 
     public MainWindow(Plugin plugin)
         : base("Pingway Tools###pingway-tools", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse)
@@ -83,6 +85,38 @@ public sealed class MainWindow : Window
             this.plugin.Link.Unlink();
     }
 
+    // (2027-01-01) checkboxes under "Duty pop", the time for the same duty, and the pop-up on queue
+    private void DrawDutySettings(Configuration config)
+    {
+        ImGui.Indent();
+        config.DmDeepDungeons = this.Box("pt.box.deep", config.DmDeepDungeons);
+        config.DmExtreme = this.Box("pt.box.extreme", config.DmExtreme);
+        config.DmSavage = this.Box("pt.box.savage", config.DmSavage);
+        config.DmUltimate = this.Box("pt.box.ultimate", config.DmUltimate);
+        config.DutyRepeatSeconds = this.Seconds("pt.repeat", config.DutyRepeatSeconds, 0);
+        ImGui.Unindent();
+        config.ShowQueueWindow = this.Box("pt.q.show", config.ShowQueueWindow);
+        ImGui.Indent();
+        config.QueueWindowSeconds = this.Seconds("pt.q.closeAfter", config.QueueWindowSeconds, 1);
+        ImGui.Unindent();
+        if (this.changed)
+            config.Save();
+        this.changed = false;
+    }
+
+    private bool Box(string key, bool value)
+    {
+        this.changed |= ImGui.Checkbox(this.T(key) + "##" + key, ref value);
+        return value;
+    }
+
+    private int Seconds(string key, int value, int least)
+    {
+        ImGui.SetNextItemWidth(90f * ImGuiHelpers.GlobalScale);
+        this.changed |= ImGui.InputInt(this.T(key) + "##" + key, ref value);
+        return Math.Max(least, value);
+    }
+
     private void DrawLinked()
     {
         var config = this.plugin.Configuration;
@@ -95,6 +129,8 @@ public sealed class MainWindow : Window
             config.SendDutyPops = duty;
             config.Save();
         }
+
+        this.DrawDutySettings(config);
 
         var tells = config.SendTells;
         if (ImGui.Checkbox(this.T("pt.tells") + "##pt-tells", ref tells))

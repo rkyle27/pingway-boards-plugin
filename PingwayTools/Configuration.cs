@@ -1,5 +1,6 @@
 using System;
 using Dalamud.Configuration;
+using PingwayTools.Logic;
 
 namespace PingwayTools;
 
@@ -21,6 +22,31 @@ public class Configuration : IPluginConfiguration
     public bool SendDutyPops { get; set; } = true;
 
     public bool SendTells { get; set; } = true;
+
+    // (2027-01-01) checkboxes for deep dungeon, extreme, savage, ultimate; the same duty not again for 30 s; the pop-up on queue
+    public bool DmDeepDungeons { get; set; } = false;
+
+    public bool DmExtreme { get; set; } = true;
+
+    public bool DmSavage { get; set; } = true;
+
+    public bool DmUltimate { get; set; } = true;
+
+    /// <summary>The same duty is not sent again for this many seconds, 0 = always sent.</summary>
+    public int DutyRepeatSeconds { get; set; } = 30;
+
+    public bool ShowQueueWindow { get; set; } = true;
+
+    public int QueueWindowSeconds { get; set; } = 15;
+
+    internal DutyBoxes Boxes => new()
+    {
+        DutyPops = this.SendDutyPops,
+        DeepDungeons = this.DmDeepDungeons,
+        Extreme = this.DmExtreme,
+        Savage = this.DmSavage,
+        Ultimate = this.DmUltimate,
+    };
 
     public void Save() => Plugin.PluginInterface.SavePluginConfig(this);
 }

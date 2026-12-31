@@ -53,6 +53,12 @@ public static class Program
         DutyPops();
         LongTells();
         Random();
+        DutyKinds();
+        Decisions();
+        Repeats();
+        QueuePopUp();
+        QueueYes();
+        NpcParties();
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed == 0 ? 0 : 1;
     }
@@ -287,5 +293,175 @@ public static class Program
 
             Same(string.Join(",", Enumerable.Range(0, 60)), string.Join(",", discord), "random run " + seed);
         }
+    }
+
+    // (2027-01-01) which duties get a DM; the rows are from the game's lists (id, ContentType, ContentMemberType, in the Duty Finder)
+    private static void DutyKinds()
+    {
+        Kind(DutyKind.Always, 0, 0, 0, false, "", "", "roulette");
+        Kind(DutyKind.Always, 1, 2, 2, true, "the Thousand Maws of Toto\u2013Rak", "", "dungeon");
+        Kind(DutyKind.Always, 42, 3, 2, true, "Basic Training: Enemy Parties", "", "guildhest");
+        Kind(DutyKind.Always, 1115, 4, 3, true, "the Unmaking", "Trials (Dawntrail)", "trial");
+        Kind(DutyKind.Always, 59, 4, 3, true, "the Bowl of Embers (Hard)", "Trials (A Realm Reborn)", "hard trial");
+        Kind(DutyKind.Extreme, 1116, 4, 3, true, "the Unmaking (Extreme)", "High-end Trials (Dawntrail)", "extreme");
+        Kind(DutyKind.Extreme, 1062, 4, 3, true, "the Minstrel's Ballad: Necron's Embrace", "High-end Trials (Dawntrail)", "extreme without the word");
+        Kind(DutyKind.Extreme, 1118, 4, 3, false, "Shinryu's Domain (Unreal)", "High-end Trials (Dawntrail)", "unreal");
+        Kind(DutyKind.Always, 1074, 5, 3, true, "AAC Heavyweight M4", "Normal Raids (Dawntrail)", "raid");
+        Kind(DutyKind.Always, 1117, 5, 4, true, "Windurst: The Third Walk", "Alliance Raids (Dawntrail)", "alliance raid");
+        Kind(DutyKind.Savage, 1069, 5, 3, false, "AAC Heavyweight M1 (Savage)", "Savage Raids (Dawntrail)", "savage");
+        Kind(DutyKind.Ultimate, 280, 28, 3, false, "the Unending Coil of Bahamut (Ultimate)", "", "ultimate");
+        Kind(DutyKind.Always, 1010, 37, 33, false, "the Cloud of Darkness (Chaotic)", "", "chaotic");
+        Kind(DutyKind.Always, 878, 30, 31, false, "Another Sil'dihn Subterrane", "", "criterion");
+        Kind(DutyKind.Savage, 879, 30, 2, false, "Another Sil'dihn Subterrane (Savage)", "", "criterion savage");
+        Kind(DutyKind.Never, 868, 30, 11, false, "the Sil'dihn Subterrane", "", "variant dungeon");
+        Kind(DutyKind.Never, 1084, 30, 34, false, "The Merchant's Tale (Advanced)", "", "variant dungeon, advanced");
+        Kind(DutyKind.DeepDungeon, 174, 21, 11, false, "the Palace of the Dead (Floors 1-10)", "", "deep dungeon");
+        Kind(DutyKind.DeepDungeon, 1063, 39, 11, false, "the Final Verse (Quantum)", "", "the Final Verse");
+        Kind(DutyKind.Always, 127, 6, 7, true, "the Borderland Ruins (Secure)", "", "PvP");
+        Kind(DutyKind.Always, 643, 19, 11, true, "Novice Mahjong (Full Ranked Match)", "", "Mahjong");
+        Kind(DutyKind.Always, 497, 19, 23, false, "Chocobo Race: Sagolii Road", "", "chocobo race");
+        Kind(DutyKind.Always, 958, 19, 32, false, "Blunderville", "", "Blunderville");
+        Kind(DutyKind.Never, 1095, 19, 11, false, "Keybound Brawler", "", "Gold Saucer, not in the Duty Finder");
+        Kind(DutyKind.Never, 640, 19, 1, false, "Air Force One", "", "GATE");
+        Kind(DutyKind.Never, 576, 19, 1, true, "LoVM: Master Battle", "", "Verminion alone");
+        Kind(DutyKind.Never, 1018, 38, 35, false, "the Occult Crescent: South Horn", "", "Occult Crescent");
+        Kind(DutyKind.Never, 1114, 38, 36, false, "the Occult Crescent: North Horn - The Forked Tower: Magic (Extreme)", "", "Forked Tower");
+        Kind(DutyKind.Never, 283, 26, 19, false, "the Forbidden Land, Eureka Anemos", "", "Eureka");
+        Kind(DutyKind.Never, 735, 29, 12, false, "the Bozjan Southern Front", "", "Bozja");
+        Kind(DutyKind.Never, 761, 29, 28, false, "Delubrum Reginae (Savage)", "", "Delubrum Reginae");
+        Kind(DutyKind.Never, 167, 7, 1, false, "a Spectacle for the Ages", "", "quest battle");
+        Kind(DutyKind.Never, 610, 27, 1, false, "All's Well That Starts Well", "", "Masked Carnivale");
+        Kind(DutyKind.Never, 721, 16, 25, false, "Ocean Fishing", "", "ocean fishing");
+        Kind(DutyKind.Never, 9999, 99, 3, true, "something new", null, "new content");
+    }
+
+    private static void Kind(DutyKind want, uint id, uint type, uint members, bool finder, string name, string category, string what)
+    {
+        Same(want, DutyRules.KindOf(id, type, members, finder, name, category), what);
+    }
+
+    private static void Decisions()
+    {
+        var start = new DutyBoxes();
+        Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = DutyKind.Always }, start, false), "a normal duty");
+        Same(DutyAnswer.SwitchedOff, DutyRules.Decide(new Pop { Kind = DutyKind.DeepDungeon }, start, false), "deep dungeons are off at the start");
+        foreach (var k in new[] { DutyKind.Extreme, DutyKind.Savage, DutyKind.Ultimate })
+            Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = k }, start, false), k + " is on at the start");
+        var off = new DutyBoxes { Savage = false };
+        Same(DutyAnswer.SwitchedOff, DutyRules.Decide(new Pop { Kind = DutyKind.Savage }, off, false), "savage off");
+        Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = DutyKind.Savage }, off, true), "savage off, but Yes");
+        Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = DutyKind.Extreme }, off, false), "the others stay");
+        var none = new DutyBoxes { DutyPops = false };
+        Same(DutyAnswer.SwitchedOff, DutyRules.Decide(new Pop { Kind = DutyKind.Always }, none, false), "duty pop off");
+        Same(DutyAnswer.SwitchedOff, DutyRules.Decide(new Pop { Kind = DutyKind.Ultimate }, none, false), "duty pop off counts for all");
+        Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = DutyKind.Always }, none, true), "duty pop off, but Yes");
+        Same(DutyAnswer.Solo, DutyRules.Decide(new Pop { Kind = DutyKind.Never }, start, false), "Occult Crescent");
+        Same(DutyAnswer.NpcParty, DutyRules.Decide(new Pop { Kind = DutyKind.Always, NpcParty = true }, start, false), "Trust");
+        Same(DutyAnswer.Explorer, DutyRules.Decide(new Pop { Kind = DutyKind.Always, Explorer = true }, start, false), "explorer mode");
+        Same(DutyAnswer.AloneUnrestricted, DutyRules.Decide(new Pop { Kind = DutyKind.Extreme, Unrestricted = true, Alone = true }, start, false), "unrestricted alone");
+        Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = DutyKind.Extreme, Unrestricted = true }, start, false), "unrestricted with friends");
+        Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = DutyKind.Always, Alone = true }, start, false), "alone in the normal queue");
+    }
+
+    private static void Repeats()
+    {
+        var r = new RepeatGuard();
+        Same(true, r.Take(5, 1000, 30), "first");
+        Same(false, r.Take(5, 1100, 30), "at once again");
+        Same(true, r.Take(6, 1200, 30), "another duty");
+        Same(false, r.Take(5, 30999, 30), "just before 30 seconds");
+        Same(true, r.Take(5, 31000, 30), "after 30 seconds since the last DM");
+        Same(false, r.Take(5, 60999, 30), "counted from the new DM");
+        Same(true, r.Take(5, 61000, 0), "0 = always");
+        Same(true, r.Take(5, 61000, 0), "0 = always, again");
+        Same(true, r.Take(0, 61000, 30), "roulette");
+        Same(false, r.Take(0, 62000, 30), "roulette again");
+    }
+
+    private static int Run(QueueWatch w, QueueState state, long from, long to)
+    {
+        var opened = 0;
+        for (var t = from; t < to; t += 250)
+            opened += w.Update(state, t) ? 1 : 0;
+        return opened;
+    }
+
+    private static void QueuePopUp()
+    {
+        var w = new QueueWatch();
+        Same(0, Run(w, QueueState.None, 0, 5000), "no queue");
+        Same(0, Run(w, QueueState.Pending, 5000, 5500), "registering");
+        Same(1, Run(w, QueueState.Queued, 5500, 60000), "opens once");
+        Same(true, w.Waiting, "may stay open");
+        Same(0, Run(w, QueueState.Ready, 60000, 70000), "ready");
+        Same(false, w.Waiting, "closes when the duty pops");
+        Same(0, Run(w, QueueState.Queued, 70000, 90000), "someone declined: not again for the same queue");
+        Same(0, Run(w, QueueState.None, 90000, 92000), "left");
+        Same(false, w.Active, "over");
+        Same(1, Run(w, QueueState.Queued, 92000, 95000), "a new queue");
+        w = new QueueWatch();
+        Same(0, Run(w, QueueState.Pending, 0, 500) + Run(w, QueueState.Queued, 500, 750) + Run(w, QueueState.Ready, 750, 9000), "ready at once: no pop-up");
+    }
+
+    private static void QueueYes()
+    {
+        var w = new QueueWatch();
+        w.Want();
+        Same(false, w.Wanted, "no queue, no Yes");
+        Run(w, QueueState.Queued, 0, 5000);
+        w.Want();
+        Run(w, QueueState.Ready, 5000, 20000);
+        Same(true, w.Wanted, "still there when it pops");
+        w.Update(QueueState.None, 20000);
+        Run(w, QueueState.Queued, 20250, 30000);
+        Same(true, w.Wanted, "someone declined, the queue goes on");
+        Run(w, QueueState.Accepted, 30000, 31000);
+        Same(true, w.Wanted, "accepted, the others not yet");
+        w.Update(QueueState.InContent, 31000);
+        Same(false, w.Wanted, "forgotten in the duty");
+        Run(w, QueueState.Queued, 40000, 42000);
+        Same(false, w.Wanted, "not for the next queue");
+        w.Want();
+        Run(w, QueueState.None, 42000, 44000);
+        Run(w, QueueState.Queued, 44000, 46000);
+        Same(false, w.Wanted, "forgotten after leaving");
+        w.Want();
+        w.End();
+        Same(false, w.Wanted, "logged out");
+    }
+
+    private static void NpcParties()
+    {
+        var w = new QueueWatch();
+        Same(false, w.NpcParty(true, 100), "nothing yet");
+        w.RegisteredWithNpcs(1000);
+        Same(true, w.NpcParty(true, 3000), "Trust, ready without a queue");
+        Same(0, Run(w, QueueState.Queued, 1100, 4000), "Trust that shows as a queue: no pop-up");
+        Same(true, w.NpcParty(true, 4000), "and it is still Trust");
+        Same(true, w.NpcParty(true, 60000), "also when it takes long");
+        w.Update(QueueState.InContent, 61000);
+        Same(false, w.NpcParty(true, 61000), "over");
+        w = new QueueWatch();
+        w.RegisteredWithNpcs(1000);
+        Same(false, w.NpcParty(true, 16001), "refused: a later pop is not Trust");
+        w.RegisteredWithNpcs(20000);
+        Run(w, QueueState.Queued, 26000, 28000);
+        Same(false, w.NpcParty(true, 28000), "refused, then a normal queue");
+        w = new QueueWatch();
+        Run(w, QueueState.Queued, 0, 60000);
+        w.RegisteredWithNpcs(60000);
+        Same(false, w.NpcParty(true, 61000), "a queue that was already running is a real one");
+        w = new QueueWatch();
+        for (long t = 0; t <= 60000; t += 250)
+            w.SquadronWindow(true, t);
+        w.SquadronWindow(false, 60250);
+        Same(true, w.NpcParty(true, 62000), "squadron mission");
+        Same(false, w.NpcParty(false, 62000), "squadron missions are dungeons");
+        w.SquadronWindow(false, 80000);
+        Same(false, w.NpcParty(true, 80000), "long after the window");
+        w = new QueueWatch();
+        Run(w, QueueState.Queued, 0, 60000);
+        w.SquadronWindow(true, 60000);
+        Same(false, w.NpcParty(true, 60500), "looked at the squadron while in queue");
     }
 }

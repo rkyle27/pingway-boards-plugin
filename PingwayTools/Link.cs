@@ -41,9 +41,10 @@ public sealed class Link : IDisposable
     private static string NewId() => Guid.NewGuid().ToString("N");
 
     // ---------- the game says something happened ----------
+    // (2027-01-01) which pops become a DM is decided in Duties
     public void DutyPop(string duty)
     {
-        if (this.Linked && this.config.SendDutyPops)
+        if (this.Linked)
             this.Outbox.AddDuty(duty, Now);
     }
 

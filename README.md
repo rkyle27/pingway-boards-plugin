@@ -47,6 +47,13 @@ You can turn each of the two on or off. Open the window with `/ptools`. The text
 2. Paste the code in the plugin window and press **Link**. A code works once, for 10 minutes.
 3. Check that the Discord name shown is yours and press **Yes, that's me**. Nothing is sent before that.
 
+**Duty pops**
+
+- **Deep Dungeons**, **Extreme** (with Unreal), **Savage** and **Ultimate** have their own checkbox. Deep Dungeons are off at the start, the others are on.
+- The same duty is not sent again for 30 seconds. You can change the time.
+- **Never a DM:** Trust, Duty Support, squadron missions, Occult Crescent, Eureka, Bozja, Zadnor, Delubrum Reginae, variant dungeons, quest battles, Hall of the Novice, the Masked Carnivale, treasure dungeons, the Diadem, ocean fishing, GATEs, seasonal events, explorer mode, and an unrestricted party when you are alone.
+- **Pop-up on queue:** shows what you are in queue for and whether a DM will come. If not, it asks "Want a DM for this?". **Yes** counts for this queue only and changes no setting. It closes by itself after 15 seconds (you can change that) or when the duty pops. You can turn it off.
+
 **Send test DM** shows whether Pingway can DM you: allow DMs from server members in Discord and be in a server with Pingway. If pingway.app or Discord can't be reached, tells wait and are sent later, as long as the game is running.
 
 **Privacy.** If you link the Pingway Tools plugin, it sends Pingway your duty pops and the tells you receive (sender, world and text), so Pingway can DM them to you. Pingway does not save them. You can unlink it at any time, in the plugin or in My Settings. The plugin only talks to `https://pingway.app/api/tools-plugin`: no telemetry, no game automation. The key of the link is kept in the plugin's own config file on your PC; don't share that file.

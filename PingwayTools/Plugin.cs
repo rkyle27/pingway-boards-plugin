@@ -7,7 +7,6 @@ using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
-using Lumina.Excel.Sheets;
 using PingwayTools.Logic;
 using PingwayTools.Windows;
 
@@ -25,11 +24,17 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
+    [PluginService] internal static IDataManager Data { get; private set; } = null!;
+    [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
+    [PluginService] internal static IGameInteropProvider Hooks { get; private set; } = null!;
+    [PluginService] internal static IPartyList Party { get; private set; } = null!;
+    [PluginService] internal static ICondition Condition { get; private set; } = null!;
 
     private const string CommandName = "/ptools";
 
     private readonly WindowSystem windowSystem = new("PingwayTools");
     private readonly MainWindow mainWindow;
+    private readonly QueueWindow queueWindow;
     private readonly ToolsClient client;
 
     public Plugin()
@@ -42,13 +47,15 @@ public sealed class Plugin : IDalamudPlugin
 
         this.mainWindow = new MainWindow(this);
         this.windowSystem.AddWindow(this.mainWindow);
+        this.queueWindow = new QueueWindow(this);
+        this.windowSystem.AddWindow(this.queueWindow);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(this.OnCommand)
         {
             HelpMessage = this.Loc.T("pt.cmd.help"),
         });
 
-        ClientState.CfPop += this.OnDutyPop;
+        this.Duties = new Duties(this);
         ChatGui.ChatMessage += this.OnChatMessage;
         PluginInterface.UiBuilder.Draw += this.windowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi += this.OpenWindow;
@@ -61,9 +68,11 @@ public sealed class Plugin : IDalamudPlugin
 
     public Link Link { get; }
 
+    public Duties Duties { get; }
+
     public void Dispose()
     {
-        ClientState.CfPop -= this.OnDutyPop;
+        this.Duties.Dispose();
         ChatGui.ChatMessage -= this.OnChatMessage;
         PluginInterface.UiBuilder.Draw -= this.windowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= this.OpenWindow;
@@ -77,10 +86,11 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string args) => this.OpenWindow();
 
-    private void OpenWindow() => this.mainWindow.IsOpen = true;
+    internal void OpenWindow() => this.mainWindow.IsOpen = true;
 
-    // A roulette has no name here; the DM then says "Duty Roulette" (in the person's language)
-    private void OnDutyPop(ContentFinderCondition duty) => this.Link.DutyPop(GameText.DutyName(duty.Name.ExtractText()));
+    internal void OpenQueueWindow() => this.queueWindow.Open();
+
+    internal void CloseQueueWindow() => this.queueWindow.IsOpen = false;
 
     // Only tells that come in; the message itself is not changed
     private void OnChatMessage(IHandleableChatMessage message)
