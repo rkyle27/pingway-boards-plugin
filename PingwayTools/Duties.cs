@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Dalamud.Game;
 using Dalamud.Game.ClientState.Conditions;
-using Dalamud.Hooking;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
@@ -22,35 +21,20 @@ public readonly record struct QueueItem(string Name, DutyKind Kind);
 public sealed unsafe class Duties : IDisposable
 {
     private const long CheckEveryMs = 250;
-    private const string SquadronAddon = "GcArmyCapture";
+
+    // Trust and Duty Support use the same duties as the Duty Finder, so their windows are the sign (the names are the game's)
+    private const string TrustWindow = "Dawn";
+    private const string SupportWindow = "DawnStory";
+    private const string SquadronWindow = "GcArmyCapture";
 
     private readonly Plugin plugin;
     private readonly QueueWatch watch = new();
     private readonly RepeatGuard repeats = new();
-    private readonly Hook<AgentDawn.Delegates.RegisterForDuty>? trustHook;
-    private readonly Hook<AgentDawnStory.Delegates.RegisterForDuty>? supportHook;
     private long nextCheck;
 
     public Duties(Plugin plugin)
     {
         this.plugin = plugin;
-        // Trust and Duty Support use the same duties as the Duty Finder, so the only sign is that the person registered there
-        try
-        {
-            if (AgentDawn.MemberFunctionPointers.RegisterForDuty == null || AgentDawnStory.MemberFunctionPointers.RegisterForDuty == null)
-                throw new InvalidOperationException("not found (game patch?)");
-            this.trustHook = Plugin.Hooks.HookFromAddress<AgentDawn.Delegates.RegisterForDuty>(
-                (nint)AgentDawn.MemberFunctionPointers.RegisterForDuty, this.OnTrust);
-            this.supportHook = Plugin.Hooks.HookFromAddress<AgentDawnStory.Delegates.RegisterForDuty>(
-                (nint)AgentDawnStory.MemberFunctionPointers.RegisterForDuty, this.OnSupport);
-            this.trustHook.Enable();
-            this.supportHook.Enable();
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.Error(ex, "Pingway Tools: Trust and Duty Support can't be recognised, their pops are sent as DMs");
-        }
-
         Plugin.ClientState.CfPop += this.OnPop;
         Plugin.Framework.Update += this.OnUpdate;
     }
@@ -71,8 +55,6 @@ public sealed unsafe class Duties : IDisposable
     {
         Plugin.Framework.Update -= this.OnUpdate;
         Plugin.ClientState.CfPop -= this.OnPop;
-        this.trustHook?.Dispose();
-        this.supportHook?.Dispose();
     }
 
     /// <summary>What the person is in queue for. Empty when the game does not say it.</summary>
@@ -112,16 +94,10 @@ public sealed unsafe class Duties : IDisposable
         return DutyRules.KindOf(duty.RowId, duty.ContentType.RowId, duty.ContentMemberType.RowId, duty.IsInDutyFinder, name, category);
     }
 
-    private void OnTrust(AgentDawn* agent)
+    private static bool IsOpen(string addon)
     {
-        this.watch.RegisteredWithNpcs(Now);
-        this.trustHook!.Original(agent);
-    }
-
-    private void OnSupport(AgentDawnStory* agent)
-    {
-        this.watch.RegisteredWithNpcs(Now);
-        this.supportHook!.Original(agent);
+        var window = Plugin.GameGui.GetAddonByName(addon);
+        return !window.IsNull && window.IsVisible;
     }
 
     private void OnUpdate(IFramework framework)
@@ -138,9 +114,7 @@ public sealed unsafe class Duties : IDisposable
             return;
         }
 
-        var squadron = Plugin.GameGui.GetAddonByName(SquadronAddon);
-        this.watch.SquadronWindow(!squadron.IsNull && squadron.IsVisible, now);
-
+        this.watch.Windows(IsOpen(TrustWindow) || IsOpen(SupportWindow), IsOpen(SquadronWindow), now);
         if (!this.watch.Update((QueueState)(byte)finder->QueueInfo.QueueState, now))
             return;
         if (!this.plugin.Link.Linked || !this.plugin.Configuration.ShowQueueWindow)
@@ -173,7 +147,8 @@ public sealed unsafe class Duties : IDisposable
 
         var now = Now;
         var pop = new Pop { Id = duty.RowId, Kind = KindOf(duty), Alone = Alone };
-        pop.NpcParty = this.watch.NpcParty(duty.ContentType.RowId == 2, now);
+        pop.Instant = this.watch.Instant(now);
+        pop.NpcParty = pop.Id != 0 && this.watch.NpcParty(duty.ContentType.RowId == 2, now); // never a roulette
         var finder = ContentsFinder.Instance();
         if (finder != null)
         {

@@ -24,6 +24,7 @@ namespace PingwayTools.Logic
         NpcParty,       // Trust, Duty Support or a squadron mission
         Explorer,
         AloneUnrestricted,
+        JustRegistered, // alone and ready at once: the person has just clicked and is at the PC
         Repeat,         // the same duty again within the set time
     }
 
@@ -59,6 +60,7 @@ namespace PingwayTools.Logic
         public bool Explorer;
         public bool Unrestricted;
         public bool Alone;
+        public bool Instant; // ready right after registering
     }
 
     /// <summary>
@@ -116,6 +118,8 @@ namespace PingwayTools.Logic
                 return DutyAnswer.AloneUnrestricted;
             if (pop.Kind == DutyKind.Never)
                 return DutyAnswer.Solo;
+            if (pop.Instant && pop.Alone)
+                return DutyAnswer.JustRegistered;
             return wanted || boxes.Has(pop.Kind) ? DutyAnswer.Send : DutyAnswer.SwitchedOff;
         }
     }

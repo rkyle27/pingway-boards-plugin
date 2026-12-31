@@ -26,16 +26,21 @@ namespace PingwayTools.Logic
         /// <summary>When someone declines, the queue goes on; a gap this short does not end it.</summary>
         public const long GapMs = 1000;
 
-        /// <summary>A pop this soon after registering with NPCs belongs to it.</summary>
-        public const long NpcMs = 15000;
+        /// <summary>
+        /// (2027-01-01) A pop this soon after registering means the person is still at the PC. Trust pops 0.14 s after it.
+        /// </summary>
+        public const long InstantMs = 3000;
 
-        /// <summary>A queue that starts this soon after registering with NPCs is theirs, however long it takes.</summary>
-        public const long NpcQueueMs = 5000;
+        /// <summary>The Trust, Duty Support or squadron window was open this short before registering.</summary>
+        public const long WindowMs = 5000;
+
+        /// <summary>So long after registering a pop can still be Trust, Duty Support or a squadron mission.</summary>
+        public const long NpcMs = 15000;
 
         private long startedAt;
         private long goneAt = -1;
         private bool shown;
-        private long npcAt = -1;
+        private long npcSeenAt = -1;
         private bool npcQueue;
         private bool squadronQueue;
         private long squadronSeenAt = -1;
@@ -84,8 +89,8 @@ namespace PingwayTools.Logic
             {
                 this.Active = true;
                 this.startedAt = now;
-                this.npcQueue = Since(this.npcAt, now, NpcQueueMs);
-                this.squadronQueue = Since(this.squadronSeenAt, now, NpcQueueMs);
+                this.npcQueue = Since(this.npcSeenAt, now, WindowMs);
+                this.squadronQueue = Since(this.squadronSeenAt, now, WindowMs);
             }
 
             if (this.shown || state != QueueState.Queued || now - this.startedAt < OpenAfterMs || this.NpcParty(true, now))
@@ -104,23 +109,25 @@ namespace PingwayTools.Logic
             this.goneAt = -1;
         }
 
-        /// <summary>The person registered for Trust or Duty Support.</summary>
-        public void RegisteredWithNpcs(long now) => this.npcAt = now;
-
-        /// <summary>The window of the squadron's command missions is open or not (they can only be started there).</summary>
-        public void SquadronWindow(bool open, long now)
+        /// <summary>Which windows are open: Trust or Duty Support, and the squadron's command missions. Call it before Update.</summary>
+        public void Windows(bool npc, bool squadron, long now)
         {
-            if (open)
+            if (npc)
+                this.npcSeenAt = now;
+            if (squadron)
                 this.squadronSeenAt = now;
         }
 
-        /// <summary>What pops now is Trust, Duty Support or a squadron mission. A queue that was already running before is never one.</summary>
+        /// <summary>What pops now was ready right after registering.</summary>
+        public bool Instant(long now) => !this.Active || now - this.startedAt < InstantMs;
+
+        /// <summary>What pops now is Trust, Duty Support or a squadron mission. Never true for a queue that has been running for a while.</summary>
         /// <param name="dungeon">Squadron missions are always dungeons.</param>
         public bool NpcParty(bool dungeon, long now)
         {
             if (this.Active)
-                return this.npcQueue || (dungeon && this.squadronQueue);
-            return Since(this.npcAt, now, NpcMs) || (dungeon && Since(this.squadronSeenAt, now, NpcMs));
+                return now - this.startedAt <= NpcMs && (this.npcQueue || (dungeon && this.squadronQueue));
+            return Since(this.npcSeenAt, now, WindowMs) || (dungeon && Since(this.squadronSeenAt, now, WindowMs));
         }
 
         private static bool Since(long time, long now, long ms) => time >= 0 && now - time <= ms;
