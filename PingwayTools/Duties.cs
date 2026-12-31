@@ -8,6 +8,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using Lumina.Excel.Sheets;
 using PingwayTools.Logic;
+using ContentRoulette = Lumina.Excel.Sheets.ContentRoulette;
 
 namespace PingwayTools;
 
