@@ -52,7 +52,7 @@ You can turn each of the two on or off. Open the window with `/ptools`. The text
 - **Deep Dungeons**, **Extreme** (with Unreal), **Savage** and **Ultimate** have their own checkbox. Deep Dungeons are off at the start, the others are on.
 - The same duty is not sent again for 30 seconds. You can change the time.
 - **Never a DM:** Trust, Duty Support, squadron missions, Occult Crescent, Eureka, Bozja, Zadnor, Delubrum Reginae, variant dungeons, quest battles, Hall of the Novice, the Masked Carnivale, treasure dungeons, the Diadem, ocean fishing, GATEs, seasonal events, explorer mode, and an unrestricted party when you are alone. Also not when you are alone and the duty is ready within 3 seconds: you have just registered and are still there.
-- **Pop-up on queue:** shows what you are in queue for and whether a DM will come. If not, it asks "Want a DM for this?". **Yes** counts for this queue only and changes no setting. It closes by itself after 15 seconds (you can change that) or when the duty pops. You can turn it off.
+- **Pop-up on queue:** shows what you are in queue for and whether a DM will come. If not, it asks "Want a DM for this?". **Yes** counts for this queue only and changes no setting. It closes by itself after 15 seconds (you can change that) or when the duty pops. A chime plays with it, at the game's Master and System Sounds volume. You can turn both off.
 
 **Send test DM** shows whether Pingway can DM you: allow DMs from server members in Discord and be in a server with Pingway. If pingway.app or Discord can't be reached, tells wait and are sent later, as long as the game is running.
 

@@ -37,6 +37,9 @@ public class Configuration : IPluginConfiguration
 
     public bool ShowQueueWindow { get; set; } = true;
 
+    /// <summary>The Pingway ping when the pop-up shows.</summary>
+    public bool QueueWindowChime { get; set; } = true;
+
     public int QueueWindowSeconds { get; set; } = 15;
 
     internal DutyBoxes Boxes => new()

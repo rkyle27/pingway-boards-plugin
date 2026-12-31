@@ -21,7 +21,7 @@
     "Author": "River Zola",
     "Name": "Pingway Tools",
     "InternalName": "PingwayTools",
-    "AssemblyVersion": "0.2.1.0",
+    "AssemblyVersion": "0.2.2.0",
     "Punchline": "Get a Discord DM from Pingway when your duty pops or someone sends you a tell.",
     "Description": "Pingway sends you a Discord DM when your duty pops and when someone sends you a tell (sender, world and the full text). Turn each of the two on or off.\n\nDeep Dungeons, Extreme, Savage and Ultimate have their own checkbox. A small pop-up shows what you are in queue for and whether a DM will come. Solo content (Trust, Duty Support, Occult Crescent, Eureka, Bozja and so on) never sends a DM.\n\nHow to link: log in on pingway.app, open Dashboard > My Settings > Pingway Tools, press \"Get code\" and paste the code in the plugin window (/ptools). Then check that the Discord name shown is yours. Pingway has to be able to DM you, so be in a Discord server with Pingway.\n\nPrivacy: once linked, the plugin sends Pingway your duty pops and the tells you receive (sender, world and text), so Pingway can DM them to you. Pingway does not save them. You can unlink it at any time. No game automation.\n\nOpen it with /ptools. Not affiliated with or endorsed by Square Enix.",
     "ApplicableVersion": "any",
@@ -30,9 +30,9 @@
     "DalamudApiLevel": 15,
     "IconUrl": "https://raw.githubusercontent.com/rkyle27/pingway-boards-plugin/main/PingwayTools/images/icon.png",
     "AcceptsFeedback": false,
-    "DownloadLinkInstall": "https://github.com/rkyle27/pingway-boards-plugin/releases/download/PingwayTools-v0.2.1/PingwayTools.zip",
-    "DownloadLinkUpdate": "https://github.com/rkyle27/pingway-boards-plugin/releases/download/PingwayTools-v0.2.1/PingwayTools.zip",
-    "DownloadLinkTesting": "https://github.com/rkyle27/pingway-boards-plugin/releases/download/PingwayTools-v0.2.1/PingwayTools.zip",
-    "LastUpdate": 1798743500
+    "DownloadLinkInstall": "https://github.com/rkyle27/pingway-boards-plugin/releases/download/PingwayTools-v0.2.2/PingwayTools.zip",
+    "DownloadLinkUpdate": "https://github.com/rkyle27/pingway-boards-plugin/releases/download/PingwayTools-v0.2.2/PingwayTools.zip",
+    "DownloadLinkTesting": "https://github.com/rkyle27/pingway-boards-plugin/releases/download/PingwayTools-v0.2.2/PingwayTools.zip",
+    "LastUpdate": 1798743879
   }
 ]

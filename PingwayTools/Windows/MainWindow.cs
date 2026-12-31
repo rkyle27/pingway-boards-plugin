@@ -97,6 +97,7 @@ public sealed class MainWindow : Window
         ImGui.Unindent();
         config.ShowQueueWindow = this.Box("pt.q.show", config.ShowQueueWindow);
         ImGui.Indent();
+        config.QueueWindowChime = this.Box("pt.q.chime", config.QueueWindowChime);
         config.QueueWindowSeconds = this.Seconds("pt.q.closeAfter", config.QueueWindowSeconds, 1);
         ImGui.Unindent();
         if (this.changed)
