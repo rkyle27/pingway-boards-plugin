@@ -361,6 +361,8 @@ public static class Program
         Same(DutyAnswer.AloneUnrestricted, DutyRules.Decide(new Pop { Kind = DutyKind.Extreme, Unrestricted = true, Alone = true }, start, false), "unrestricted alone");
         Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = DutyKind.Extreme, Unrestricted = true }, start, false), "unrestricted with friends");
         Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = DutyKind.Always, Alone = true }, start, false), "alone in the normal queue");
+        Same(DutyAnswer.JustRegistered, DutyRules.Decide(new Pop { Kind = DutyKind.Always, Alone = true, Instant = true }, start, false), "alone and ready at once");
+        Same(DutyAnswer.Send, DutyRules.Decide(new Pop { Kind = DutyKind.Always, Instant = true }, start, false), "ready at once in a party");
     }
 
     private static void Repeats()
@@ -432,36 +434,37 @@ public static class Program
 
     private static void NpcParties()
     {
+        // (2027-01-01) Trust as in the log of the game: registered, ready 0.14 s later, alone
         var w = new QueueWatch();
-        Same(false, w.NpcParty(true, 100), "nothing yet");
-        w.RegisteredWithNpcs(1000);
-        Same(true, w.NpcParty(true, 3000), "Trust, ready without a queue");
-        Same(0, Run(w, QueueState.Queued, 1100, 4000), "Trust that shows as a queue: no pop-up");
-        Same(true, w.NpcParty(true, 4000), "and it is still Trust");
-        Same(true, w.NpcParty(true, 60000), "also when it takes long");
-        w.Update(QueueState.InContent, 61000);
-        Same(false, w.NpcParty(true, 61000), "over");
+        Same(true, w.Instant(100), "ready without a queue that was seen");
+        w.Update(QueueState.Queued, 1000);
+        Same(true, w.Instant(1140), "Trust");
+        Same(false, w.NpcParty(true, 1140), "its window was not seen");
+        Same(true, w.Instant(3999), "just before 3 seconds");
+        Same(false, w.Instant(4000), "3 seconds");
+        w.Update(QueueState.Ready, 60000);
+        w.Update(QueueState.Queued, 70000);
+        Same(false, w.Instant(70500), "someone declined: the queue is not a new one");
+
         w = new QueueWatch();
-        w.RegisteredWithNpcs(1000);
-        Same(false, w.NpcParty(true, 16001), "refused: a later pop is not Trust");
-        w.RegisteredWithNpcs(20000);
-        Run(w, QueueState.Queued, 26000, 28000);
-        Same(false, w.NpcParty(true, 28000), "refused, then a normal queue");
-        w = new QueueWatch();
-        Run(w, QueueState.Queued, 0, 60000);
-        w.RegisteredWithNpcs(60000);
-        Same(false, w.NpcParty(true, 61000), "a queue that was already running is a real one");
-        w = new QueueWatch();
-        for (long t = 0; t <= 60000; t += 250)
-            w.SquadronWindow(true, t);
-        w.SquadronWindow(false, 60250);
-        Same(true, w.NpcParty(true, 62000), "squadron mission");
-        Same(false, w.NpcParty(false, 62000), "squadron missions are dungeons");
-        w.SquadronWindow(false, 80000);
-        Same(false, w.NpcParty(true, 80000), "long after the window");
+        w.Windows(true, false, 1000);
+        Same(true, w.NpcParty(true, 2000), "Trust or Duty Support without a queue");
+        Same(true, w.NpcParty(false, 2000), "also trials");
+        Same(false, w.NpcParty(true, 6001), "window closed long before");
+        Same(0, Run(w, QueueState.Queued, 2000, 10000), "slow server: no pop-up");
+        Same(true, w.NpcParty(true, 10000), "slow server");
+        Same(1, Run(w, QueueState.Queued, 10000, 30000), "a normal queue with the window open gets its pop-up");
+        Same(false, w.NpcParty(true, 30000), "and its DM");
+
         w = new QueueWatch();
         Run(w, QueueState.Queued, 0, 60000);
-        w.SquadronWindow(true, 60000);
-        Same(false, w.NpcParty(true, 60500), "looked at the squadron while in queue");
+        w.Windows(true, true, 60000);
+        Same(false, w.NpcParty(true, 60500), "looked at the windows while in queue");
+
+        w = new QueueWatch();
+        w.Windows(false, true, 1000);
+        w.Update(QueueState.Queued, 1500);
+        Same(true, w.NpcParty(true, 2000), "squadron mission");
+        Same(false, w.NpcParty(false, 2000), "squadron missions are dungeons");
     }
 }

@@ -4,7 +4,7 @@
        The only package is Dalamud.NET.Sdk 15.0.0 (nuget.org, by goatcorp), the same one Pingway Boards uses. It brings
        DalamudPackager and DotNet.ReproducibleBuilds itself (see packages.lock.json). No other NuGet packages. -->
   <PropertyGroup>
-    <Version>0.2.0.0</Version>
+    <Version>0.2.1.0</Version>
     <AssemblyName>PingwayTools</AssemblyName>
     <RootNamespace>PingwayTools</RootNamespace>
     <!-- (2027-01-01) reads the game's queue (Duties.cs) -->
