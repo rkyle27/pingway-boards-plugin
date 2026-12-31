@@ -16,6 +16,7 @@ namespace PingwayTools.Windows;
 /// </summary>
 public sealed class QueueWindow : Window
 {
+    private static readonly Vector4 Red = new(1f, 0.45f, 0.45f, 1f);
     private static readonly Vector4 Green = new(0.45f, 0.9f, 0.55f, 1f);
 
     private readonly Plugin plugin;
@@ -66,7 +67,11 @@ public sealed class QueueWindow : Window
             this.DrawList(items);
 
         var without = items.Where(i => !boxes.Has(i.Kind)).ToList();
-        if (this.plugin.Duties.Wanted || (items.Count > 0 && without.Count == 0))
+        if (this.plugin.Link.Outbox.Paused)
+        {
+            ImGui.TextColored(Red, loc.T("pt.err.closed")); // Discord refuses DMs, so none would come
+        }
+        else if (this.plugin.Duties.Wanted || (items.Count > 0 && without.Count == 0))
         {
             ImGui.TextColored(Green, loc.T("pt.q.dm"));
         }

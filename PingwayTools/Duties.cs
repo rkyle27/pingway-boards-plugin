@@ -153,7 +153,17 @@ public sealed unsafe class Duties : IDisposable
     }
 
     // Dalamud calls this on another thread; everything here is read on the game thread
-    private void OnPop(ContentFinderCondition duty) => _ = Plugin.Framework.RunOnFrameworkThread(() => this.Popped(duty));
+    private void OnPop(ContentFinderCondition duty) => _ = Plugin.Framework.RunOnFrameworkThread(() =>
+    {
+        try
+        {
+            this.Popped(duty);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error(ex, "Pingway Tools: error on a duty pop, no DM sent");
+        }
+    });
 
     private void Popped(ContentFinderCondition duty)
     {

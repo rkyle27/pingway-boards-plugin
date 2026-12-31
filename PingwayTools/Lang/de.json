@@ -14,7 +14,7 @@
  "pt.box.savage": "Episch",
  "pt.box.ultimate": "Fatal",
  "pt.repeat": "Sekunden ohne neue DM für denselben Inhalt (0 = immer senden)",
- "pt.q.show": "Fenster bei der Anmeldung zeigen",
+ "pt.q.show": "Fenster in der Warteschlange zeigen",
  "pt.q.closeAfter": "Fenster schließt nach (Sekunden)",
  "pt.q.one": "In der Warteschlange: {duty}",
  "pt.q.many": "In der Warteschlange:",

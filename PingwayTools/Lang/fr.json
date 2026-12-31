@@ -14,7 +14,7 @@
  "pt.box.savage": "Sadique",
  "pt.box.ultimate": "Fatal",
  "pt.repeat": "Secondes sans nouveau MP pour la même mission (0 = toujours envoyer)",
- "pt.q.show": "Afficher la fenêtre à l'inscription",
+ "pt.q.show": "Afficher une fenêtre en file d'attente",
  "pt.q.closeAfter": "Fermer la fenêtre après (secondes)",
  "pt.q.one": "En file d'attente : {duty}",
  "pt.q.many": "En file d'attente :",

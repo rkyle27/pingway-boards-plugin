@@ -438,7 +438,15 @@ public static class Program
         Same(true, w.NpcParty(true, 3000), "Trust, ready without a queue");
         Same(0, Run(w, QueueState.Queued, 1100, 4000), "Trust that shows as a queue: no pop-up");
         Same(true, w.NpcParty(true, 4000), "and it is still Trust");
-        Same(false, w.NpcParty(true, 16001), "a later pop is not");
+        Same(true, w.NpcParty(true, 60000), "also when it takes long");
+        w.Update(QueueState.InContent, 61000);
+        Same(false, w.NpcParty(true, 61000), "over");
+        w = new QueueWatch();
+        w.RegisteredWithNpcs(1000);
+        Same(false, w.NpcParty(true, 16001), "refused: a later pop is not Trust");
+        w.RegisteredWithNpcs(20000);
+        Run(w, QueueState.Queued, 26000, 28000);
+        Same(false, w.NpcParty(true, 28000), "refused, then a normal queue");
         w = new QueueWatch();
         Run(w, QueueState.Queued, 0, 60000);
         w.RegisteredWithNpcs(60000);

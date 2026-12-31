@@ -29,11 +29,15 @@ namespace PingwayTools.Logic
         /// <summary>A pop this soon after registering with NPCs belongs to it.</summary>
         public const long NpcMs = 15000;
 
+        /// <summary>A queue that starts this soon after registering with NPCs is theirs, however long it takes.</summary>
+        public const long NpcQueueMs = 5000;
+
         private long startedAt;
         private long goneAt = -1;
         private bool shown;
         private long npcAt = -1;
-        private long squadronOpenAt = -1;
+        private bool npcQueue;
+        private bool squadronQueue;
         private long squadronSeenAt = -1;
 
         /// <summary>A queue is running (also while its duty is ready).</summary>
@@ -80,6 +84,8 @@ namespace PingwayTools.Logic
             {
                 this.Active = true;
                 this.startedAt = now;
+                this.npcQueue = Since(this.npcAt, now, NpcQueueMs);
+                this.squadronQueue = Since(this.squadronSeenAt, now, NpcQueueMs);
             }
 
             if (this.shown || state != QueueState.Queued || now - this.startedAt < OpenAfterMs || this.NpcParty(true, now))
@@ -104,27 +110,19 @@ namespace PingwayTools.Logic
         /// <summary>The window of the squadron's command missions is open or not (they can only be started there).</summary>
         public void SquadronWindow(bool open, long now)
         {
-            if (!open)
-            {
-                if (this.squadronSeenAt >= 0 && now - this.squadronSeenAt > NpcMs)
-                    this.squadronOpenAt = this.squadronSeenAt = -1;
-                return;
-            }
-
-            if (this.squadronOpenAt < 0)
-                this.squadronOpenAt = now;
-            this.squadronSeenAt = now;
+            if (open)
+                this.squadronSeenAt = now;
         }
 
         /// <summary>What pops now is Trust, Duty Support or a squadron mission. A queue that was already running before is never one.</summary>
         /// <param name="dungeon">Squadron missions are always dungeons.</param>
         public bool NpcParty(bool dungeon, long now)
         {
-            if (this.npcAt >= 0 && now - this.npcAt <= NpcMs && this.NotQueuedBefore(this.npcAt))
-                return true;
-            return dungeon && this.squadronSeenAt >= 0 && now - this.squadronSeenAt <= NpcMs && this.NotQueuedBefore(this.squadronOpenAt);
+            if (this.Active)
+                return this.npcQueue || (dungeon && this.squadronQueue);
+            return Since(this.npcAt, now, NpcMs) || (dungeon && Since(this.squadronSeenAt, now, NpcMs));
         }
 
-        private bool NotQueuedBefore(long time) => !this.Active || this.startedAt >= time;
+        private static bool Since(long time, long now, long ms) => time >= 0 && now - time <= ms;
     }
 }
